@@ -1,0 +1,44 @@
+ContextMap FoodTechDeliveryMap {
+    type = SYSTEM_LANDSCAPE
+    state = TO_BE
+    contains OrderContext
+    contains CatalogContext
+    contains DeliveryContext
+    contains BillingContext
+
+    CatalogContext [U, OHS, PL] -> [D, ACL] OrderContext {
+        implementationTechnology = "REST / Kafka Events"
+    }
+
+    OrderContext [U, OHS, PL] -> [D, ACL] BillingContext {
+        implementationTechnology = "Kafka Events"
+    }
+
+    OrderContext [U, OHS, PL] -> [D, ACL] DeliveryContext {
+        implementationTechnology = "REST / Kafka Events"
+    }
+
+    DeliveryContext [U, OHS, PL] -> [D] OrderContext {
+        implementationTechnology = "Kafka Events"
+    }
+}
+
+BoundedContext OrderContext implements OrderSubdomain {
+    type = CORE_DOMAIN
+    domainVisionStatement = "Управление жизненным циклом заказа, проверка правил и координация этапов исполнения."
+}
+
+BoundedContext CatalogContext implements CatalogSubdomain {
+    type = SUPPORTING_DOMAIN
+    domainVisionStatement = "Ведение меню ресторанов, цен, наличия позиций и графиков работы."
+}
+
+BoundedContext DeliveryContext implements DeliverySubdomain {
+    type = CORE_DOMAIN
+    domainVisionStatement = "Назначение курьеров, расчет маршрутов доставки и отслеживание статуса вручения."
+}
+
+BoundedContext BillingContext implements BillingSubdomain {
+    type = GENERIC_SUBDOMAIN
+    domainVisionStatement = "Проведение платежей, фиксация финансовых транзакций и возвратов."
+}

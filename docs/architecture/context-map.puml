@@ -1,0 +1,17 @@
+@startuml context-map
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+title Context Map — Фудтех-сервис доставки еды
+
+rectangle "Catalog Context\n[Supporting Domain]" as Catalog
+rectangle "Order Context\n[Core Domain]" as Order
+rectangle "Billing Context\n[Generic Subdomain]" as Billing
+rectangle "Delivery Context\n[Core Domain]" as Delivery
+
+Catalog --> Order : [U, OHS, PL] -> [D, ACL]\nREST / Kafka Events
+Order --> Billing : [U, OHS, PL] -> [D, ACL]\nKafka Events
+Order --> Delivery : [U, OHS, PL] -> [D, ACL]\nREST / Kafka Events
+Delivery --> Order : [U, OHS, PL] -> [D]\nKafka Events
+
+@enduml

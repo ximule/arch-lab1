@@ -1,0 +1,28 @@
+@startuml c4-context
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Диаграмма системного контекста — Фудтех-сервис доставки еды
+
+Person(customer, "Клиент", "Ищет рестораны, собирает корзину, оплачивает и отслеживает заказ")
+Person(courier, "Курьер", "Принимает заказы на доставку и передает геопозицию")
+Person(restaurant_staff, "Сотрудник ресторана", "Подтверждает заказы и передает их на кухню")
+
+System(foodtech_system, "Платформа доставки еды", "Агрегатор ресторанов, управление заказами, распределение доставок и уведомления")
+
+System_Ext(payment_gateway, "Платежный шлюз", "Внешний сервис проведения онлайн-оплат и возвратов")
+System_Ext(map_service, "Картографический сервис / Геокодер", "Расчет маршрутов, расстояний и времени доставки")
+System_Ext(notification_gateway, "Шлюз уведомлений (SMS / Push)", "Доставка push-уведомлений и SMS клиентам и курьерам")
+System_Ext(pos_system, "Система автоматизации ресторана (POS/IIKO)", "Прием заказов на кухне и синхронизация статуса готовности")
+
+Rel(customer, foodtech_system, "Выбирает блюда, оформляет и оплачивает заказ", "HTTPS / Mobile & Web")
+Rel(courier, foodtech_system, "Берет заказ, обновляет статус, шлет координаты", "HTTPS / WebSocket")
+Rel(restaurant_staff, foodtech_system, "Принимает и готовит заказ", "HTTPS / Web")
+
+Rel(foodtech_system, payment_gateway, "Проводит списание и возврат средств", "HTTPS / REST API")
+Rel(foodtech_system, map_service, "Строит маршруты и оценивает ETA", "HTTPS / REST API")
+Rel(foodtech_system, notification_gateway, "Отправляет статусы заказа и коды", "HTTPS / REST API")
+Rel(foodtech_system, pos_system, "Передает заказ на кухню и получает статусы", "HTTPS / Webhook / REST")
+
+@enduml

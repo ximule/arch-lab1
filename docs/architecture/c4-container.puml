@@ -1,0 +1,62 @@
+@startuml c4-container
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Диаграмма контейнеров — Платформа доставки еды
+
+Person(customer, "Клиент", "Мобильное приложение / Web")
+Person(courier, "Курьер", "Приложение курьера")
+Person(restaurant_staff, "Сотрудник ресторана", "Панель ресторана")
+
+System_Boundary(foodtech_boundary, "Платформа доставки еды") {
+    Container(api_gateway, "API Gateway", "Nginx / Envoy", "Единая точка входа, маршрутизация, авторизация и rate limiting")
+
+    Container(catalog_svc, "Catalog Service", "Go / Java", "Каталог ресторанов, меню, цены и наличие позиций")
+    ContainerDb(catalog_db, "Catalog DB", "PostgreSQL", "Хранит рестораны, меню и позиции (Database-per-Service)")
+    Container(catalog_cache, "Catalog Cache", "Redis", "Кэш популярных меню для снижения нагрузки в пик")
+
+    Container(order_svc, "Order Service", "Go / Java", "Жизненный цикл заказа, проверка правил и оркестрация этапов")
+    ContainerDb(order_db, "Order DB", "PostgreSQL", "Хранит заказы, позиции и статусы (Database-per-Service)")
+
+    Container(billing_svc, "Billing Service", "Java / Kotlin", "Платежи, транзакции и возвраты")
+    ContainerDb(billing_db, "Billing DB", "PostgreSQL", "Хранит платежи и историю транзакций (Database-per-Service)")
+
+    Container(delivery_svc, "Delivery Service", "Go", "Назначение курьеров, маршруты и трекинг доставки")
+    ContainerDb(delivery_db, "Delivery DB", "PostgreSQL + PostGIS", "Хранит назначения, маршруты и геоданные (Database-per-Service)")
+
+    ContainerQueue(kafka, "Message Broker", "Apache Kafka", "Асинхронный обмен доменными событиями между сервисами")
+}
+
+System_Ext(payment_gateway, "Платежный шлюз", "Внешний сервис оплат")
+System_Ext(map_service, "Картографический сервис", "Расчет маршрутов и ETA")
+System_Ext(notification_gateway, "Шлюз уведомлений", "Push / SMS")
+System_Ext(pos_system, "POS-система ресторана", "Прием заказов на кухне")
+
+Rel(customer, api_gateway, "Запросы каталога и заказов", "HTTPS / REST")
+Rel(courier, api_gateway, "Статусы доставки и геопозиция", "HTTPS / WebSocket")
+Rel(restaurant_staff, api_gateway, "Подтверждение заказов", "HTTPS / REST")
+
+Rel(api_gateway, catalog_svc, "Запросы меню и ресторанов", "HTTPS / REST")
+Rel(api_gateway, order_svc, "Создание и просмотр заказов", "HTTPS / REST")
+Rel(api_gateway, delivery_svc, "Трекинг и статусы курьера", "HTTPS / REST")
+
+Rel(catalog_svc, catalog_cache, "Читает и обновляет кэш", "TCP / RESP")
+Rel(catalog_svc, catalog_db, "Читает и пишет данные", "JDBC / SQL")
+
+Rel(order_svc, order_db, "Читает и пишет заказы", "JDBC / SQL")
+Rel(order_svc, catalog_svc, "Проверяет позиции и цены", "gRPC / REST")
+Rel(order_svc, kafka, "Публикует OrderCreated, OrderPaid, OrderCancelled", "Kafka Producer")
+
+Rel(billing_svc, billing_db, "Читает и пишет платежи", "JDBC / SQL")
+Rel(billing_svc, payment_gateway, "Проводит списание и возврат", "HTTPS / REST")
+Rel(billing_svc, kafka, "Читает OrderCreated; публикует PaymentSucceeded / PaymentFailed", "Kafka")
+
+Rel(delivery_svc, delivery_db, "Читает и пишет маршруты и статусы", "JDBC / SQL")
+Rel(delivery_svc, map_service, "Строит маршруты и считает ETA", "HTTPS / REST")
+Rel(delivery_svc, kafka, "Читает OrderPaid; публикует CourierAssigned, OrderDelivered", "Kafka")
+
+Rel(order_svc, pos_system, "Отправляет заказ на кухню и получает статусы", "HTTPS / Webhook")
+Rel(order_svc, notification_gateway, "Отправляет уведомления клиенту и курьеру", "HTTPS / REST")
+
+@enduml
